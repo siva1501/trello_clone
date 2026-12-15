@@ -158,3 +158,8 @@ vite.config.ts.timestamp-*
 
 __pycache__/
 *.py[cod]
+src/config.js
+
+node_modules/
+src/config.js
+.DS_Store
