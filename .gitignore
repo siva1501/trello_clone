@@ -161,5 +161,4 @@ __pycache__/
 src/config.js
 
 node_modules/
-src/config.js
-.DS_Store
+config.js
