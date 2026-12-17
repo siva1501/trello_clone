@@ -1,6 +1,7 @@
 import { createCard } from "../api/api_post.js";
 import { archiveList } from "../api/api_delete.js";
 
+// Creates the outer list column along with a header wrapper and clickable list title
 export function createListElement(name) {
   const listContainer = document.createElement("div");
   listContainer.className = "list";
@@ -19,6 +20,7 @@ export function createListElement(name) {
   return listContainer;
 }
 
+// Creates a single card element with its title text
 export function createCardElement(name) {
   const cardElement = document.createElement("div");
   cardElement.className = "card";
@@ -26,6 +28,7 @@ export function createCardElement(name) {
   return cardElement;
 }
 
+// Adds the "+ Add Card" button and inline input to a list and creates cards via the Trello API
 export function createAddCardInput(listContainer, listId, onCardAdded) {
   const cardInput = document.createElement("input");
   cardInput.type = "text";
@@ -38,13 +41,16 @@ export function createAddCardInput(listContainer, listId, onCardAdded) {
   addCardButton.textContent = "+ Add Card";
   addCardButton.className = "add-card-btn";
 
+  // Guard flag to prevent duplicate POST requests while a card is being created
   let isCreatingCard = false;
 
+  // Reveal and focus the card name input when "+ Add Card" is clicked
   addCardButton.addEventListener("click", () => {
     cardInput.style.display = "block";
     cardInput.focus();
   });
 
+  // Validate input, send POST request to Trello, and pass the new card back to the caller
   async function handleCreateCard() {
     if (isCreatingCard) return;
     const cardName = cardInput.value.trim();
@@ -68,6 +74,7 @@ export function createAddCardInput(listContainer, listId, onCardAdded) {
     }
   }
 
+  // Submit on Enter or reset and hide the input on Escape
   cardInput.addEventListener("keydown", async (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
@@ -78,6 +85,7 @@ export function createAddCardInput(listContainer, listId, onCardAdded) {
     }
   });
 
+  // Hide empty/canceled input on blur without clobbering an active submission
   cardInput.addEventListener("blur", () => {
     if (!isCreatingCard) {
       cardInput.value = "";
@@ -89,6 +97,7 @@ export function createAddCardInput(listContainer, listId, onCardAdded) {
   listContainer.appendChild(cardInput);
 }
 
+// Creates a "Delete List" button that confirms, archives the list on Trello, and removes it from the DOM
 export function createDeleteListButton(listId, listName, listContainer) {
   const deleteButton = document.createElement("button");
   deleteButton.type = "button";

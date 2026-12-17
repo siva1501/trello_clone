@@ -6,11 +6,13 @@ import {
   updateCheckItemName,
 } from "../api/api_put.js";
 
+// Renders a checklist block with inline rename, checklist deletion, existing items, and add-item controls
 export function renderCheckList(checkList, items = [], activeCardId, checklistContainer) {
   const checklistElement = document.createElement("div");
   checklistElement.className = "checklist";
   checklistElement.style.flexShrink = "0";
 
+  // Header row containing the checklist title and delete button
   const titleRow = document.createElement("div");
   titleRow.className = "checklist-title-row";
 
@@ -25,6 +27,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
   deleteChecklistButton.className = "delete-checklist-btn";
   deleteChecklistButton.title = "Delete checklist";
 
+  // Switch the checklist heading to an inline input when clicked
   title.addEventListener("click", () => {
     if (titleRow.querySelector(".rename-checklist-input")) return;
 
@@ -39,11 +42,13 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
 
     let isSaving = false;
 
+    // Restore the checklist title and remove the rename input
     const closeRenameInput = () => {
       renameInput.remove();
       title.style.display = "block";
     };
 
+    // Save the updated checklist name to Trello and update the UI
     const saveChecklistName = async () => {
       if (isSaving) return;
       const updatedName = renameInput.value.trim();
@@ -68,6 +73,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
 
     renameInput.addEventListener("blur", saveChecklistName);
 
+    // Submit on Enter or cancel without saving on Escape
     renameInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -79,6 +85,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
     });
   });
 
+  // Confirm and delete the checklist on Trello, hiding the container if empty
   deleteChecklistButton.addEventListener("click", async () => {
     const confirmed = confirm("Delete this checklist?");
     if (!confirmed) return;
@@ -98,6 +105,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
   titleRow.appendChild(deleteChecklistButton);
   checklistElement.appendChild(titleRow);
 
+  // Render all initial checkitems inside the checklist
   const itemList = document.createElement("ul");
   checklistElement.appendChild(itemList);
 
@@ -105,6 +113,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
     itemList.appendChild(createCheckItemElement(item, activeCardId));
   });
 
+  // Input and button for adding a new checkitem to this checklist
   const itemInput = document.createElement("input");
   itemInput.type = "text";
   itemInput.placeholder = "Add check item...";
@@ -117,6 +126,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
   addItemButton.className = "add-checkitem-btn";
   checklistElement.appendChild(addItemButton);
 
+  // Send the new checkitem to Trello, append it to the list, and scroll down
   async function handleAddCheckItem() {
     const itemText = itemInput.value.trim();
     if (!itemText) return;
@@ -147,6 +157,7 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
   checklistContainer.style.display = "flex";
 }
 
+// Builds a single checkitem row with completion toggle, inline text edit, and delete action
 function createCheckItemElement(item, activeCardId) {
   const listItem = document.createElement("li");
   listItem.style.listStyle = "none";
@@ -167,6 +178,7 @@ function createCheckItemElement(item, activeCardId) {
   deleteButton.textContent = "Delete";
   deleteButton.className = "delete-checkitem-btn";
 
+  // Toggle strikethrough styling and sync item completion state with Trello
   checkbox.addEventListener("change", async () => {
     const newState = checkbox.checked ? "complete" : "incomplete";
     label.style.textDecoration = checkbox.checked ? "line-through" : "none";
@@ -179,6 +191,7 @@ function createCheckItemElement(item, activeCardId) {
     }
   });
 
+  // Replace item text with an inline input when the label is clicked
   label.addEventListener("click", () => {
     if (listItem.querySelector(".edit-checkitem-input")) return;
 
@@ -193,11 +206,13 @@ function createCheckItemElement(item, activeCardId) {
 
     let isSaving = false;
 
+    // Restore item label visibility and remove the edit input
     const closeEditInput = () => {
       editInput.remove();
       label.style.display = "inline";
     };
 
+    // Save the edited checkitem name to Trello and update the label text
     const saveItemName = async () => {
       if (isSaving) return;
       const updatedText = editInput.value.trim();
@@ -222,6 +237,7 @@ function createCheckItemElement(item, activeCardId) {
 
     editInput.addEventListener("blur", saveItemName);
 
+    // Save on Enter or cancel without saving on Escape
     editInput.addEventListener("keydown", (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -233,6 +249,7 @@ function createCheckItemElement(item, activeCardId) {
     });
   });
 
+  // Delete the checkitem on Trello and remove its list item from the DOM
   deleteButton.addEventListener("click", async () => {
     const isDeleted = await deleteCheckItem(activeCardId, item.id);
     if (isDeleted) listItem.remove();

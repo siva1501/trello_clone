@@ -226,24 +226,37 @@ body {
   min-width: 0;
   background-color: #3b3f42;
   color: white;
-  padding: 0.75rem 0.95rem;
+  padding: 0.55rem 0.75rem;
   border-radius: 6px;
-  border: 2px solid aqua;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  font-size: 1.05rem;
   word-break: break-word;
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
 #modalTitle:hover {
   background-color: #464b4f;
+  border-color: rgba(255, 255, 255, 0.4);
 }
 
-.card-input,
-.rename-card-input {
+.card-input {
   padding: 0.75rem 0.95rem;
   border-radius: 6px;
   outline: none;
-  border: 2px solid aqua;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  background-color: #3b3f42;
+  color: white;
+  font-size: 1rem;
+  font-weight: bold;
+  width: 100%;
+}
+
+.rename-card-input {
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  outline: none;
+  border: 1px solid rgba(255, 255, 255, 0.45);
   background-color: #3b3f42;
   color: white;
   font-size: 1.05rem;
@@ -254,10 +267,6 @@ body {
   flex: 1;
   min-width: 0;
   width: auto;
-}
-
-.card-input {
-  width: 100%;
 }
 
 /* Delete list */

@@ -9,9 +9,13 @@ import {
 } from "./ui/utils.js";
 import { showCardModal, initModalEvents } from "./ui/modal_ui.js";
 
+// Main board container where list columns are rendered
 const boardContent = document.querySelector(".content");
+
+// Container holding the "+ Add Another List" control
 const addListContainer = document.querySelector(".add-list-btn");
 
+// Allows renaming a list inline by clicking directly on its title text
 function enableClickableListRename(listContainer, listData) {
   const listHeader = listContainer.querySelector(".list-header");
   const listTitle = listContainer.querySelector(".list-name");
@@ -83,6 +87,7 @@ function enableClickableListRename(listContainer, listData) {
   });
 }
 
+// Creates a card DOM element, attaches click-to-open-modal, and places it above "+ Add Card"
 function appendCardToList(listContainer, cardData) {
   if (!cardData || !cardData.id) return;
   const cardElement = createCardElement(cardData.name);
@@ -91,6 +96,7 @@ function appendCardToList(listContainer, cardData) {
   listContainer.insertBefore(cardElement, listContainer.querySelector(".add-card-btn"));
 }
 
+// Builds a complete list column with header controls, delete button, rename handler, and add-card input
 function buildListCard(listData) {
   const listContainer = createListElement(listData.name);
   boardContent.insertBefore(listContainer, addListContainer);
@@ -108,6 +114,7 @@ function buildListCard(listData) {
   return listContainer;
 }
 
+// Sets up the "+ Add Another List" input box, submit button, and outside-click dismissal
 function initAddListControls() {
   const listInput = document.createElement("input");
   listInput.type = "text";
@@ -123,6 +130,7 @@ function initAddListControls() {
   createListButton.style.display = "none";
   addListContainer.appendChild(createListButton);
 
+  // Reveal the list name input and submit button when clicking the add-list container
   addListContainer.addEventListener("click", () => {
     listInput.style.display = "block";
     createListButton.style.display = "block";
@@ -179,6 +187,7 @@ function initAddListControls() {
   });
 }
 
+// Initialize UI controls and load existing Trello lists and cards on page load
 document.addEventListener("DOMContentLoaded", async () => {
   initModalEvents();
   initAddListControls();
