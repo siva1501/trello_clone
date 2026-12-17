@@ -21,8 +21,10 @@ function enableClickableListRename(listContainer, listData) {
   const listTitle = listContainer.querySelector(".list-name");
   const deleteListButton = listContainer.querySelector(".delete-list-btn");
 
+    // Prevent opening a second rename input if one is already active
   if (!listHeader || !listTitle) return;
 
+  // Hide the static title and show an editable input pre-filled with the current name
   listTitle.addEventListener("click", () => {
     if (listHeader.querySelector(".rename-input")) return;
 
@@ -45,11 +47,13 @@ function enableClickableListRename(listContainer, listData) {
 
     let isSavingListName = false;
 
+    // Restore the title element and remove the temporary input field
     const closeRenameInput = () => {
       renameInput.remove();
       listTitle.style.display = "block";
     };
 
+    // Send the updated list name to Trello and sync the UI if successful
     const saveListName = async () => {
       if (isSavingListName) return;
       const updatedName = renameInput.value.trim();
@@ -73,8 +77,10 @@ function enableClickableListRename(listContainer, listData) {
       }
     };
 
+    // Save when focus leaves the input field
     renameInput.addEventListener("blur", saveListName);
 
+    // Handle Enter (save) and Escape (cancel without saving)
     renameInput.addEventListener("keydown", async (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
@@ -137,8 +143,10 @@ function initAddListControls() {
     listInput.focus();
   });
 
+  // Stop clicks inside the input from re-triggering container click behavior
   listInput.addEventListener("click", (event) => event.stopPropagation());
 
+  // Collapse the form if the user clicks outside the add-list box
   document.addEventListener("click", (event) => {
     if (!addListContainer.contains(event.target)) {
       listInput.value = "";
@@ -147,6 +155,7 @@ function initAddListControls() {
     }
   });
 
+  // Create a new list on Trello and render it onto the board
   async function handleCreateList() {
     const listName = listInput.value.trim();
     if (!listName) {
@@ -172,6 +181,7 @@ function initAddListControls() {
     }
   }
 
+  // Submit on Enter or reset and hide on Escape
   listInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") handleCreateList();
     if (event.key === "Escape") {
