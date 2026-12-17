@@ -1,66 +1,69 @@
-import { API_KEY, BOARD_ID, TOKEN } from "../../config/config.js";
+import { API_KEY, BOARD_ID, TOKEN, BASE_URL } from "../../config/config.js";
 
-export async function createCard(name, listId) {
-  const response = await fetch(`https://api.trello.com/1/cards`, {
+const trelloApiBase = BASE_URL || "https://api.trello.com/1";
+
+function buildAuthHeaders(contentType) {
+  const requestHeaders = {
+    Authorization: `OAuth oauth_consumer_key="${API_KEY}", oauth_token="${TOKEN}"`,
+  };
+
+  if (contentType) {
+    requestHeaders["Content-Type"] = contentType;
+  }
+
+  return requestHeaders;
+}
+
+async function sendFormPost(endpointPath, formFields) {
+  const apiResponse = await fetch(`${trelloApiBase}${endpointPath}`, {
     method: "POST",
-    headers: {
-      Authorization: `OAuth oauth_consumer_key="${API_KEY}",oauth_token="${TOKEN}"`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: new URLSearchParams({
-      name,
-      idList: listId,
-    }),
+    headers: buildAuthHeaders("application/x-www-form-urlencoded"),
+    body: new URLSearchParams(formFields),
   });
 
-  const data = await response.json();
-  return data;
+  if (!apiResponse.ok) {
+    const errorMessage = await apiResponse.text();
+    throw new Error(`Trello ${apiResponse.status}: ${errorMessage}`);
+  }
+
+  return await apiResponse.json();
 }
 
-export async function createList(name) {
-  const boardResponse = await fetch(
-    `https://api.trello.com/1/boards/${BOARD_ID}?fields=id&key=${API_KEY}&token=${TOKEN}`
-  );
-  const board = await boardResponse.json();
-
-  const response = await fetch(
-    `https://api.trello.com/1/lists?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({
-        name,
-        idBoard: board.id,
-      }),
-    }
-  );
-
-  const data = await response.json();
-  return data;
+export async function createCard(cardTitle, listIdentifier) {
+  return await sendFormPost("/cards", {
+    name: cardTitle,
+    idList: listIdentifier,
+  });
 }
 
-export async function createChecklist(cardId, name) {
-  const response = await fetch(
-    `https://api.trello.com/1/checklists?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ idCard: cardId, name }),
-    }
-  );
-  return await response.json();
+export async function createList(listTitle) {
+  const boardResponse = await fetch(`${trelloApiBase}/boards/${BOARD_ID}?fields=id`, {
+    method: "GET",
+    headers: buildAuthHeaders(),
+  });
+
+  if (!boardResponse.ok) {
+    const errorMessage = await boardResponse.text();
+    throw new Error(`Trello ${boardResponse.status}: ${errorMessage}`);
+  }
+
+  const boardRecord = await boardResponse.json();
+
+  return await sendFormPost("/lists", {
+    name: listTitle,
+    idBoard: boardRecord.id,
+  });
 }
 
-export async function addCheckItem(checklistId, name) {
-  const response = await fetch(
-    `https://api.trello.com/1/checklists/${checklistId}/checkItems?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ name }),
-    }
-  );
-  return await response.json();
+export async function createChecklist(cardIdentifier, checklistTitle) {
+  return await sendFormPost("/checklists", {
+    idCard: cardIdentifier,
+    name: checklistTitle,
+  });
+}
+
+export async function addCheckItem(checklistIdentifier, checkItemTitle) {
+  return await sendFormPost(`/checklists/${checklistIdentifier}/checkItems`, {
+    name: checkItemTitle,
+  });
 }

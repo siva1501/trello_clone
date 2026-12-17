@@ -1,41 +1,56 @@
-import { API_KEY, TOKEN } from "../../config/config.js";
+import { API_KEY, TOKEN, BASE_URL } from "../../config/config.js";
 
-export async function deleteCard(cardId) {
-  const response = await fetch(
-    `https://api.trello.com/1/cards/${cardId}?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "DELETE",
-    }
-  );
-  return response.ok;
+const trelloApiBase = BASE_URL || "https://api.trello.com/1";
+
+function buildAuthHeaders(contentType) {
+  const requestHeaders = {
+    Authorization: `OAuth oauth_consumer_key="${API_KEY}", oauth_token="${TOKEN}"`,
+  };
+
+  if (contentType) {
+    requestHeaders["Content-Type"] = contentType;
+  }
+
+  return requestHeaders;
 }
 
-export async function archiveList(listId) {
-  const response = await fetch(
-    `https://api.trello.com/1/lists/${listId}/closed?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "PUT",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: new URLSearchParams({ value: "true" }),
-    }
-  );
-  return response.ok;
+async function sendDeleteRequest(endpointPath) {
+  const apiResponse = await fetch(`${trelloApiBase}${endpointPath}`, {
+    method: "DELETE",
+    headers: buildAuthHeaders(),
+  });
+
+  if (!apiResponse.ok) {
+    const errorMessage = await apiResponse.text();
+    throw new Error(`Trello ${apiResponse.status}: ${errorMessage}`);
+  }
+
+  return true;
 }
 
-export async function deleteChecklist(checklistId) {
-  const response = await fetch(
-    `https://api.trello.com/1/checklists/${checklistId}?key=${API_KEY}&token=${TOKEN}`,
-    {
-      method: "DELETE",
-    }
-  );
-  return response.ok;
+export async function deleteCard(cardIdentifier) {
+  return await sendDeleteRequest(`/cards/${cardIdentifier}`);
 }
 
-export async function deleteCheckItem(cardId, checkItemId) {
-  const response = await fetch(
-    `https://api.trello.com/1/cards/${cardId}/checkItem/${checkItemId}?key=${API_KEY}&token=${TOKEN}`,
-    { method: "DELETE" }
-  );
-  return response.ok;
+export async function archiveList(listIdentifier) {
+  const apiResponse = await fetch(`${trelloApiBase}/lists/${listIdentifier}/closed`, {
+    method: "PUT",
+    headers: buildAuthHeaders("application/x-www-form-urlencoded"),
+    body: new URLSearchParams({ value: "true" }),
+  });
+
+  if (!apiResponse.ok) {
+    const errorMessage = await apiResponse.text();
+    throw new Error(`Trello ${apiResponse.status}: ${errorMessage}`);
+  }
+
+  return true;
+}
+
+export async function deleteChecklist(checklistIdentifier) {
+  return await sendDeleteRequest(`/checklists/${checklistIdentifier}`);
+}
+
+export async function deleteCheckItem(cardIdentifier, checkItemIdentifier) {
+  return await sendDeleteRequest(`/cards/${cardIdentifier}/checkItem/${checkItemIdentifier}`);
 }

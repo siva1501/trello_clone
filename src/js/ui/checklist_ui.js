@@ -1,6 +1,10 @@
 import { deleteChecklist, deleteCheckItem } from "../api/api_delete.js";
 import { addCheckItem } from "../api/api_post.js";
-import { updateCheckItemState } from "../api/api_put.js";
+import {
+  updateChecklistName,
+  updateCheckItemState,
+  updateCheckItemName,
+} from "../api/api_put.js";
 
 export function renderCheckList(checkList, items = [], activeCardId, checklistContainer) {
   const checklistElement = document.createElement("div");
@@ -13,19 +17,81 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
   const title = document.createElement("h4");
   title.className = "check-list-name";
   title.textContent = checkList.name;
+  title.title = "Click to rename checklist";
 
   const deleteChecklistButton = document.createElement("button");
   deleteChecklistButton.type = "button";
-  deleteChecklistButton.textContent = "🗑️";
+  deleteChecklistButton.textContent = "Delete";
   deleteChecklistButton.className = "delete-checklist-btn";
+  deleteChecklistButton.title = "Delete checklist";
+
+  title.addEventListener("click", () => {
+    if (titleRow.querySelector(".rename-checklist-input")) return;
+
+    title.style.display = "none";
+    const renameInput = document.createElement("input");
+    renameInput.type = "text";
+    renameInput.className = "rename-checklist-input";
+    renameInput.value = title.textContent;
+    titleRow.insertBefore(renameInput, deleteChecklistButton);
+    renameInput.focus();
+    renameInput.select();
+
+    let isSaving = false;
+
+    const closeRenameInput = () => {
+      renameInput.remove();
+      title.style.display = "block";
+    };
+
+    const saveChecklistName = async () => {
+      if (isSaving) return;
+      const updatedName = renameInput.value.trim();
+      if (!updatedName || updatedName === checkList.name) {
+        closeRenameInput();
+        return;
+      }
+
+      isSaving = true;
+      const isUpdated = await updateChecklistName(checkList.id, updatedName);
+      isSaving = false;
+
+      if (isUpdated) {
+        title.textContent = updatedName;
+        checkList.name = updatedName;
+        closeRenameInput();
+      } else {
+        alert("Failed to rename checklist.");
+        closeRenameInput();
+      }
+    };
+
+    renameInput.addEventListener("blur", saveChecklistName);
+
+    renameInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        saveChecklistName();
+      } else if (event.key === "Escape") {
+        renameInput.removeEventListener("blur", saveChecklistName);
+        closeRenameInput();
+      }
+    });
+  });
 
   deleteChecklistButton.addEventListener("click", async () => {
     const confirmed = confirm("Delete this checklist?");
     if (!confirmed) return;
 
     const isDeleted = await deleteChecklist(checkList.id);
-    if (isDeleted) checklistElement.remove();
-    else alert("Failed to delete checklist.");
+    if (isDeleted) {
+      checklistElement.remove();
+      if (checklistContainer.children.length === 0) {
+        checklistContainer.style.display = "none";
+      }
+    } else {
+      alert("Failed to delete checklist.");
+    }
   });
 
   titleRow.appendChild(title);
@@ -56,45 +122,25 @@ export function renderCheckList(checkList, items = [], activeCardId, checklistCo
     if (!itemText) return;
 
     try {
-      const item = await addCheckItem(checkList.id, itemText);
-      if (!item || !item.id) {
-        console.error("Invalid addCheckItem response:", item);
+      const createdItem = await addCheckItem(checkList.id, itemText);
+      if (!createdItem || !createdItem.id) {
+        console.error("Invalid addCheckItem response:", createdItem);
         alert("Failed to add check item on Trello.");
         return;
       }
 
-      itemList.appendChild(createCheckItemElement(item, activeCardId));
+      itemList.appendChild(createCheckItemElement(createdItem, activeCardId));
       itemInput.value = "";
       checklistContainer.scrollTop = checklistContainer.scrollHeight;
     } catch (error) {
       console.error("Error adding check item:", error);
-      alert("Error adding check item. Check the console for details.");
+      alert(`Error adding check item: ${error.message}`);
     }
   }
 
   addItemButton.addEventListener("click", handleAddCheckItem);
   itemInput.addEventListener("keydown", (event) => {
     if (event.key === "Enter") handleAddCheckItem();
-  });
-
-  const deleteCheckedButton = document.createElement("button");
-  deleteCheckedButton.type = "button";
-  deleteCheckedButton.textContent = "Delete Checked Items";
-  deleteCheckedButton.className = "delete-checked-btn";
-  checklistElement.appendChild(deleteCheckedButton);
-
-  deleteCheckedButton.addEventListener("click", async () => {
-    const checkboxes = checklistElement.querySelectorAll("li input[type='checkbox']");
-
-    for (const checkbox of checkboxes) {
-      if (checkbox.checked) {
-        const listItem = checkbox.closest("li");
-        const checkItemId = checkbox.dataset.id;
-
-        const isDeleted = await deleteCheckItem(activeCardId, checkItemId);
-        if (isDeleted) listItem.remove();
-      }
-    }
   });
 
   checklistContainer.appendChild(checklistElement);
@@ -113,13 +159,13 @@ function createCheckItemElement(item, activeCardId) {
 
   const label = document.createElement("span");
   label.textContent = item.name;
-  label.style.cursor = "pointer";
+  label.title = "Click to edit item";
   if (checkbox.checked) label.style.textDecoration = "line-through";
 
-  label.addEventListener("click", () => {
-    checkbox.checked = !checkbox.checked;
-    checkbox.dispatchEvent(new Event("change"));
-  });
+  const deleteButton = document.createElement("button");
+  deleteButton.type = "button";
+  deleteButton.textContent = "Delete";
+  deleteButton.className = "delete-checkitem-btn";
 
   checkbox.addEventListener("change", async () => {
     const newState = checkbox.checked ? "complete" : "incomplete";
@@ -133,10 +179,59 @@ function createCheckItemElement(item, activeCardId) {
     }
   });
 
-  const deleteButton = document.createElement("button");
-  deleteButton.type = "button";
-  deleteButton.textContent = "Del";
-  deleteButton.className = "delete-checkitem-btn";
+  label.addEventListener("click", () => {
+    if (listItem.querySelector(".edit-checkitem-input")) return;
+
+    label.style.display = "none";
+    const editInput = document.createElement("input");
+    editInput.type = "text";
+    editInput.className = "edit-checkitem-input";
+    editInput.value = label.textContent;
+    listItem.insertBefore(editInput, deleteButton);
+    editInput.focus();
+    editInput.select();
+
+    let isSaving = false;
+
+    const closeEditInput = () => {
+      editInput.remove();
+      label.style.display = "inline";
+    };
+
+    const saveItemName = async () => {
+      if (isSaving) return;
+      const updatedText = editInput.value.trim();
+      if (!updatedText || updatedText === item.name) {
+        closeEditInput();
+        return;
+      }
+
+      isSaving = true;
+      const isUpdated = await updateCheckItemName(activeCardId, item.id, updatedText);
+      isSaving = false;
+
+      if (isUpdated) {
+        label.textContent = updatedText;
+        item.name = updatedText;
+        closeEditInput();
+      } else {
+        alert("Failed to update check item text.");
+        closeEditInput();
+      }
+    };
+
+    editInput.addEventListener("blur", saveItemName);
+
+    editInput.addEventListener("keydown", (event) => {
+      if (event.key === "Enter") {
+        event.preventDefault();
+        saveItemName();
+      } else if (event.key === "Escape") {
+        editInput.removeEventListener("blur", saveItemName);
+        closeEditInput();
+      }
+    });
+  });
 
   deleteButton.addEventListener("click", async () => {
     const isDeleted = await deleteCheckItem(activeCardId, item.id);
