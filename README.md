@@ -28,6 +28,7 @@ A lightweight, responsive Trello board clone built with vanilla HTML, CSS, and J
 ## Project Structure
 
 ```text
+trello_clone
 ├── README.md
 └── src
     ├── config
