@@ -9,22 +9,16 @@ import {
 } from "./ui/utils.js";
 import { showCardModal, initModalEvents } from "./ui/modal_ui.js";
 
-// Main board container where list columns are rendered
 const boardContent = document.querySelector(".content");
-
-// Container holding the "+ Add Another List" control
 const addListContainer = document.querySelector(".add-list-btn");
 
-// Allows renaming a list inline by clicking directly on its title text
 function enableClickableListRename(listContainer, listData) {
   const listHeader = listContainer.querySelector(".list-header");
   const listTitle = listContainer.querySelector(".list-name");
   const deleteListButton = listContainer.querySelector(".delete-list-btn");
 
-  // Prevent opening a second rename input if one is already active
   if (!listHeader || !listTitle) return;
 
-  // Hide the static title and show an editable input pre-filled with the current name
   listTitle.addEventListener("click", () => {
     if (listHeader.querySelector(".rename-input")) return;
 
@@ -47,14 +41,11 @@ function enableClickableListRename(listContainer, listData) {
 
     let isSavingListName = false;
 
-    // Restore the title element and remove the temporary input field
     const closeRenameInput = () => {
-      renameInput.removeEventListener("blur", saveListName);
       renameInput.remove();
       listTitle.style.display = "block";
     };
 
-    // Send the updated list name to Trello and sync the UI if successful
     const saveListName = async () => {
       if (isSavingListName) return;
       const updatedName = renameInput.value.trim();
@@ -66,68 +57,47 @@ function enableClickableListRename(listContainer, listData) {
 
       isSavingListName = true;
       const isUpdated = await updateListName(listData.id, updatedName);
+      isSavingListName = false;
 
       if (isUpdated) {
         listData.name = updatedName;
         listTitle.textContent = updatedName;
+        closeRenameInput();
       } else {
         alert("Failed to rename list.");
+        closeRenameInput();
       }
-
-      closeRenameInput();
-      isSavingListName = false;
     };
 
-    // Save when focus leaves the input field
     renameInput.addEventListener("blur", saveListName);
 
-    // Handle Enter (save) and Escape (cancel without saving)
     renameInput.addEventListener("keydown", async (event) => {
       if (event.key === "Enter") {
         event.preventDefault();
         await saveListName();
       } else if (event.key === "Escape") {
-        event.preventDefault();
+        renameInput.removeEventListener("blur", saveListName);
         closeRenameInput();
       }
     });
   });
 }
 
-// Creates a card DOM element, attaches click-to-open-modal, and places it above "+ Add Card"
 function appendCardToList(listContainer, cardData) {
   if (!cardData || !cardData.id) return;
-  const addCardButton = listContainer.querySelector(".add-card-btn");
-  if (!addCardButton) return;
-
   const cardElement = createCardElement(cardData.name);
   cardElement.dataset.id = cardData.id;
   cardElement.addEventListener("click", () => showCardModal(cardData));
-  listContainer.insertBefore(cardElement, addCardButton);
+  listContainer.insertBefore(cardElement, listContainer.querySelector(".add-card-btn"));
 }
 
-// Builds a complete list column with header controls, delete button, rename handler, and add-card input
-// Pass appendToBoard = false when batch-rendering via a DocumentFragment on initial load
-function buildListCard(listData, appendToBoard = true) {
+function buildListCard(listData) {
   const listContainer = createListElement(listData.name);
-
-  if (appendToBoard) {
-    if (boardContent && addListContainer) {
-      boardContent.insertBefore(listContainer, addListContainer);
-    } else if (boardContent) {
-      boardContent.appendChild(listContainer);
-    }
-  }
+  boardContent.insertBefore(listContainer, addListContainer);
 
   const listHeader = listContainer.querySelector(".list-header");
-  if (listHeader) {
-    const deleteListButton = createDeleteListButton(
-      listData.id,
-      listData.name,
-      listContainer
-    );
-    listHeader.appendChild(deleteListButton);
-  }
+  const deleteListButton = createDeleteListButton(listData.id, listData.name, listContainer);
+  listHeader.appendChild(deleteListButton);
 
   enableClickableListRename(listContainer, listData);
 
@@ -138,10 +108,7 @@ function buildListCard(listData, appendToBoard = true) {
   return listContainer;
 }
 
-// Sets up the "+ Add Another List" input box, submit button, and outside-click dismissal
 function initAddListControls() {
-  if (!addListContainer) return;
-
   const listInput = document.createElement("input");
   listInput.type = "text";
   listInput.className = "list-input";
@@ -156,42 +123,29 @@ function initAddListControls() {
   createListButton.style.display = "none";
   addListContainer.appendChild(createListButton);
 
-  const resetAddListForm = () => {
-    listInput.value = "";
-    listInput.style.display = "none";
-    createListButton.style.display = "none";
-  };
-
-  // Reveal the list name input and submit button when clicking the add-list container
   addListContainer.addEventListener("click", () => {
     listInput.style.display = "block";
     createListButton.style.display = "block";
     listInput.focus();
   });
 
-  // Stop clicks inside the input from re-triggering container click behavior
   listInput.addEventListener("click", (event) => event.stopPropagation());
 
-  // Collapse the form if the user clicks outside the add-list box
   document.addEventListener("click", (event) => {
     if (!addListContainer.contains(event.target)) {
-      resetAddListForm();
+      listInput.value = "";
+      listInput.style.display = "none";
+      createListButton.style.display = "none";
     }
   });
 
-  let isCreatingList = false;
-
-  // Create a new list on Trello and render it onto the board
   async function handleCreateList() {
-    if (isCreatingList) return;
-
     const listName = listInput.value.trim();
     if (!listName) {
       listInput.focus();
       return;
     }
 
-    isCreatingList = true;
     try {
       const createdList = await createList(listName);
       if (!createdList || !createdList.id) {
@@ -201,23 +155,21 @@ function initAddListControls() {
       }
 
       buildListCard(createdList);
-      resetAddListForm();
+      listInput.value = "";
+      listInput.style.display = "none";
+      createListButton.style.display = "none";
     } catch (error) {
       console.error("Error creating list:", error);
       alert(`Error creating list: ${error.message}`);
-    } finally {
-      isCreatingList = false;
     }
   }
 
-  // Submit on Enter or reset and hide on Escape
   listInput.addEventListener("keydown", (event) => {
-    if (event.key === "Enter") {
-      event.preventDefault();
-      handleCreateList();
-    } else if (event.key === "Escape") {
-      event.preventDefault();
-      resetAddListForm();
+    if (event.key === "Enter") handleCreateList();
+    if (event.key === "Escape") {
+      listInput.value = "";
+      listInput.style.display = "none";
+      createListButton.style.display = "none";
     }
   });
 
@@ -227,40 +179,24 @@ function initAddListControls() {
   });
 }
 
-// Initialize UI controls and load existing Trello lists and cards on page load
 document.addEventListener("DOMContentLoaded", async () => {
   initModalEvents();
   initAddListControls();
 
   try {
     const boardLists = await getLists();
-    if (!Array.isArray(boardLists) || boardLists.length === 0) return;
+    if (!Array.isArray(boardLists)) return;
 
-    // Fetch cards for all lists in parallel rather than waiting one list at a time
-    const cardsByList = await Promise.all(
-      boardLists.map((listItem) => getCards(listItem.id))
+    await Promise.all(
+      boardLists.map(async (listItem) => {
+        const listContainer = buildListCard(listItem);
+        const listCards = await getCards(listItem.id);
+
+        if (Array.isArray(listCards)) {
+          listCards.forEach((cardItem) => appendCardToList(listContainer, cardItem));
+        }
+      })
     );
-
-    const boardFragment = document.createDocumentFragment();
-
-    boardLists.forEach((listItem, listPosition) => {
-      const listContainer = buildListCard(listItem, false);
-      const listCards = cardsByList[listPosition];
-
-      if (Array.isArray(listCards)) {
-        listCards.forEach((cardItem) =>
-          appendCardToList(listContainer, cardItem)
-        );
-      }
-
-      boardFragment.appendChild(listContainer);
-    });
-
-    if (boardContent && addListContainer) {
-      boardContent.insertBefore(boardFragment, addListContainer);
-    } else if (boardContent) {
-      boardContent.appendChild(boardFragment);
-    }
   } catch (error) {
     console.error("Failed to load board lists:", error);
   }
