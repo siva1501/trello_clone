@@ -1,14 +1,9 @@
 import { getCheckLists, getCheckItems } from "../api/api_get.js";
 import { createChecklist } from "../api/api_post.js";
 import { updateCardName, archiveCard } from "../api/api_put.js";
-import { renderCheckList } from "./checklist_dom.js";
-import {
-  setModalVisibility,
-  setModalTitleText,
-  getArchiveCardConfirmMessage,
-} from "../ui/modal_ui.js";
-import { setChecklistContainerVisibility } from "../ui/checklist_ui.js";
+import { renderCheckList } from "./checklist_ui.js";
 
+// Modal container and key elements inside the card detail dialog
 const cardModal = document.getElementById("cardModal");
 const modalContent = cardModal.querySelector(".modal-content");
 const modalTitle = document.getElementById("modalTitle");
@@ -17,9 +12,11 @@ const archiveCardBtn = document.getElementById("deleteCardBtn");
 const closeModalBtn = document.getElementById("closeModalBtn");
 const checklistContainer = document.getElementById("checklistContainer");
 
+// Tracks the card currently open in the modal and the header wrapper row
 let activeCard = null;
 let titleRow = null;
 
+// Groups the card title and Archive Card button into a single header row once
 function setupModalHeaderRow() {
   if (titleRow) return titleRow;
 
@@ -33,15 +30,18 @@ function setupModalHeaderRow() {
   return titleRow;
 }
 
+// Opens the modal for a selected card and fetches/renders its checklists and items
 export async function showCardModal(card) {
   setupModalHeaderRow();
 
   activeCard = card;
-  setModalTitleText(modalTitle, card.name);
-  setModalVisibility(cardModal, true);
+  modalTitle.textContent = card.name;
+  modalTitle.style.display = "block";
+  cardModal.style.display = "flex";
 
+  // Reset checklist area before loading checklists for the active card
   checklistContainer.innerHTML = "";
-  setChecklistContainerVisibility(checklistContainer, false);
+  checklistContainer.style.display = "none";
 
   try {
     const checklists = await getCheckLists(card.id);
@@ -55,29 +55,30 @@ export async function showCardModal(card) {
           checklistContainer
         );
       }
-      setChecklistContainerVisibility(checklistContainer, true);
+      checklistContainer.style.display = "flex";
     }
   } catch (error) {
     console.error("Failed to load checklists:", error);
   }
 }
 
+// Hides the card modal and clears the active card reference
 function closeCardModal() {
-  setModalVisibility(cardModal, false);
+  cardModal.style.display = "none";
   activeCard = null;
 }
 
+// Attaches modal controls for closing, archiving, inline renaming, and creating checklists
 export function initModalEvents() {
   setupModalHeaderRow();
   closeModalBtn.addEventListener("click", closeCardModal);
 
+  // Archive the current card on Trello and remove it from the board view
   archiveCardBtn.type = "button";
   archiveCardBtn.textContent = "Archive Card";
   archiveCardBtn.addEventListener("click", async () => {
     if (!activeCard) return;
-    if (!confirm(getArchiveCardConfirmMessage())) return;
-
-    try {
+    if (confirm("Are you sure you want to archive this card?")) {
       const isArchived = await archiveCard(activeCard.id);
       if (isArchived) {
         const cardElement = document.querySelector(`.card[data-id="${activeCard.id}"]`);
@@ -86,15 +87,13 @@ export function initModalEvents() {
       } else {
         alert("Failed to archive card.");
       }
-    } catch (error) {
-      console.error("Failed to archive card:", error);
-      alert("Failed to archive card.");
     }
   });
 
   modalTitle.title = "Click to rename card";
   modalTitle.style.cursor = "pointer";
 
+  // Switch the modal title into an inline input when clicked
   modalTitle.addEventListener("click", () => {
     if (!activeCard || titleRow.querySelector(".rename-card-input")) return;
 
@@ -111,11 +110,13 @@ export function initModalEvents() {
 
     let isSavingCardName = false;
 
+    // Restore modal title visibility and remove the rename input
     const closeRenameInput = () => {
       renameCardInput.remove();
       modalTitle.style.display = "block";
     };
 
+    // Persist the new card name to Trello and update both modal and board card text
     const saveCardName = async () => {
       if (isSavingCardName || !activeCard) return;
       const updatedCardName = renameCardInput.value.trim();
@@ -125,25 +126,22 @@ export function initModalEvents() {
       }
 
       isSavingCardName = true;
-      try {
-        const isUpdated = await updateCardName(activeCard.id, updatedCardName);
-        if (isUpdated) {
-          activeCard.name = updatedCardName;
-          modalTitle.textContent = updatedCardName;
-          const cardElement = document.querySelector(`.card[data-id="${activeCard.id}"]`);
-          if (cardElement) cardElement.textContent = updatedCardName;
-        } else {
-          alert("Failed to rename card.");
-        }
-      } catch (error) {
-        console.error("Failed to rename card:", error);
+      const isUpdated = await updateCardName(activeCard.id, updatedCardName);
+      isSavingCardName = false;
+
+      if (isUpdated) {
+        activeCard.name = updatedCardName;
+        modalTitle.textContent = updatedCardName;
+        const cardElement = document.querySelector(`.card[data-id="${activeCard.id}"]`);
+        if (cardElement) cardElement.textContent = updatedCardName;
+        closeRenameInput();
+      } else {
         alert("Failed to rename card.");
-      } finally {
-        isSavingCardName = false;
         closeRenameInput();
       }
     };
 
+    // Save on blur, submit on Enter, or cancel on Escape
     renameCardInput.addEventListener("blur", saveCardName);
 
     renameCardInput.addEventListener("keydown", async (event) => {
@@ -157,6 +155,7 @@ export function initModalEvents() {
     });
   });
 
+  // Toggle an inline input to create a new checklist on the active card
   addChecklistBtn.addEventListener("click", () => {
     const existingInput = modalContent.querySelector(".check-list-input");
     if (existingInput) {

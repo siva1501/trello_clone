@@ -7,7 +7,7 @@ import {
   createAddCardInput,
   createDeleteListButton,
 } from "./utils.js";
-import { showCardModal } from "./modal_dom.js";
+import { showCardModal } from "./modal_ui.js";
 
 const boardContent = document.querySelector(".content");
 const addListContainer = document.querySelector(".add-list-btn");
@@ -100,7 +100,7 @@ export function buildListCard(listData) {
   boardContent.insertBefore(listContainer, addListContainer);
 
   const listHeader = listContainer.querySelector(".list-header");
-  const deleteListButton = createDeleteListButton(listData.id, listContainer);
+  const deleteListButton = createDeleteListButton(listData.id, listData.name, listContainer);
   listHeader.appendChild(deleteListButton);
 
   enableClickableListRename(listContainer, listData);
