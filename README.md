@@ -29,6 +29,7 @@ A lightweight, responsive Trello board clone built with vanilla HTML, CSS, and J
 
 ```text
 trello_clone
+.
 ├── README.md
 ├──.gitignore
 └── src
@@ -45,10 +46,15 @@ trello_clone
         │   ├── api_post.js
         │   └── api_put.js
         ├── app.js
+        ├── dom
+        │   ├── board_dom.js
+        │   ├── checklist_dom.js
+        │   ├── modal_dom.js
+        │   └── utils.js
         └── ui
             ├── checklist_ui.js
-            ├── modal_ui.js
-            └── utils.js
+            ├── list_ui.js
+            └── modal_ui.js
 ```
 
 ---
